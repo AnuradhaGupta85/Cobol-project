@@ -1,160 +1,136 @@
 {
   "info": {
-    "name": "Accounting App API",
+    "name": "Indian Bank Account API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "View Balance",
+      "name": "Create Account (MAIN-PARA)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accountHolder\": \"Shailesh\",\n  \"openingBalance\": 5000.00\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Deposit Money (DEPOSIT-PARA)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts/:accountId/deposit",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts", ":accountId", "deposit"],
+          "variable": [
+            {
+              "key": "accountId",
+              "value": "REPLACE_WITH_ACCOUNT_ID"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 1500.00\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Withdraw Money (WITHDRAW-PARA)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts/:accountId/withdraw",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts", ":accountId", "withdraw"],
+          "variable": [
+            {
+              "key": "accountId",
+              "value": "REPLACE_WITH_ACCOUNT_ID"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 500.00\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Check Balance (BALANCE-PARA)",
       "request": {
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:8080/api/account/balance",
+          "raw": "http://localhost:8080/api/accounts/:accountId/balance",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8080",
-          "path": ["api", "account", "balance"]
+          "path": ["api", "accounts", ":accountId", "balance"],
+          "variable": [
+            {
+              "key": "accountId",
+              "value": "REPLACE_WITH_ACCOUNT_ID"
+            }
+          ]
         }
       }
     },
     {
-      "name": "Credit Account",
+      "name": "List All Accounts",
       "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
+        "method": "GET",
+        "header": [],
         "url": {
-          "raw": "http://localhost:8080/api/account/credit",
+          "raw": "http://localhost:8080/api/accounts",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8080",
-          "path": ["api", "account", "credit"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"amount\": 100.00}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Credit Account - Zero Amount",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/account/credit",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "account", "credit"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"amount\": 0.00}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Debit Account",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/account/debit",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "account", "debit"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"amount\": 50.00}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Debit Account - Zero Amount",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/account/debit",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "account", "debit"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"amount\": 0.00}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Debit Account - Insufficient Funds",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/account/debit",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "account", "debit"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"amount\": 2000.00}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
+          "path": ["api", "accounts"]
         }
       }
     }

@@ -1,42 +1,54 @@
-# Accounting App — Java Spring Boot
+# Indian Bank Account — Java Spring Boot Migration
 
-A complete migration of the COBOL accounting system (and its Node.js intermediate form) into a **Java 17 + Spring Boot 3.2** REST API.
+This project is a complete migration of the original **COBOL `bank-account.cob`** program
+into a production-ready **Java 17 / Spring Boot 3.2** REST API.
 
-## Architecture Mapping
+---
 
-| COBOL Program       | Java Equivalent                              | Role                                      |
-|---------------------|----------------------------------------------|-------------------------------------------|
-| `data.cob`          | `DataStore.java`                             | In-memory balance storage (read/write)    |
-| `operations.cob`    | `AccountService.java`                        | Business logic: view, credit, debit       |
-| `main.cob` (menu)   | `AccountController.java` (REST endpoints)    | HTTP API surface — replaces CLI menu      |
+## COBOL → Spring Boot Mapping
 
-## REST Endpoints
+| COBOL Paragraph   | REST Endpoint                              | Method |
+|-------------------|--------------------------------------------|--------|
+| `MAIN-PARA`       | `/api/accounts`                            | POST   |
+| `DEPOSIT-PARA`    | `/api/accounts/{accountId}/deposit`        | POST   |
+| `WITHDRAW-PARA`   | `/api/accounts/{accountId}/withdraw`       | POST   |
+| `BALANCE-PARA`    | `/api/accounts/{accountId}/balance`        | GET    |
+| *(extra)*         | `/api/accounts`                            | GET    |
 
-| Method | Path                     | Description                          | COBOL Operation  |
-|--------|--------------------------|--------------------------------------|------------------|
-| GET    | `/api/account/balance`   | View current account balance         | `TOTAL`          |
-| POST   | `/api/account/credit`    | Credit account with an amount        | `CREDIT`         |
-| POST   | `/api/account/debit`     | Debit account by an amount           | `DEBIT`          |
+All COBOL business rules are preserved exactly:
+
+- **Account holder name** cannot be blank (was `IF WS-ACCOUNT-HOLDER = SPACES`)
+- **Opening balance** must be greater than 0 (was `IF WS-BALANCE = 0`)
+- **Deposit / Withdraw amount** must be greater than 0 (was `IF WS-AMOUNT = 0`)
+- **Insufficient funds** check on withdrawal (was `IF WS-AMOUNT > WS-BALANCE`)
+
+---
 
 ## Prerequisites
 
-- Java 17+
-- Maven 3.8+
+| Tool | Version |
+|------|---------|
+| Java | 17+     |
+| Maven| 3.8+    |
+
+---
 
 ## Setup & Run
 
 ```bash
 # 1. Clone / enter the project directory
-cd accounting-app
+cd bank-account
 
-# 2. Install dependencies and build
+# 2. Build and install dependencies
 mvn install
 
-# 3. Start the server (runs on port 8080)
+# 3. Run the application
 mvn spring-boot:run
 ```
 
-The API will be available at: `http://localhost:8080`
+The server starts on **http://localhost:8080**.
+
+---
 
 ## Running Tests
 
@@ -44,109 +56,151 @@ The API will be available at: `http://localhost:8080`
 mvn test
 ```
 
-All tests in `TESTPLAN.md` are covered:
+---
 
-| Test Case | Description                                          | Test Method                                          |
-|-----------|------------------------------------------------------|------------------------------------------------------|
-| TC-1.1    | View current balance                                 | `viewBalance_returnsInitialBalance`                  |
-| TC-2.1    | Credit account with valid amount                     | `creditAccount_validAmount_increasesBalance`         |
-| TC-2.2    | Credit account with zero amount                      | `creditAccount_zeroAmount_balanceUnchanged`          |
-| TC-3.1    | Debit account with valid amount                      | `debitAccount_validAmount_decreasesBalance`          |
-| TC-3.2    | Debit amount greater than balance                    | `debitAccount_amountExceedsBalance_throwsInsufficientFunds` |
-| TC-3.3    | Debit account with zero amount                       | `debitAccount_zeroAmount_balanceUnchanged`           |
+## API Usage
 
-## Example API Usage
-
-### View Balance
+### 1. Create an Account
 ```bash
-curl http://localhost:8080/api/account/balance
+curl -X POST http://localhost:8080/api/accounts \
+  -H "Content-Type: application/json" \
+  -d '{"accountHolder": "Shailesh", "openingBalance": 5000.00}'
 ```
+
+**Response:**
 ```json
 {
-  "balance": 1000.00,
-  "message": "Current balance: 1000.00"
+  "accountId": "d3f1c2b4-...",
+  "accountHolder": "Shailesh",
+  "balance": 5000.00,
+  "message": "Hello, Shailesh! Your Account is Ready.",
+  "status": "ACTIVE"
 }
 ```
 
-### Credit Account
+---
+
+### 2. Deposit Money
 ```bash
-curl -X POST http://localhost:8080/api/account/credit \
+curl -X POST http://localhost:8080/api/accounts/{accountId}/deposit \
   -H "Content-Type: application/json" \
-  -d '{"amount": 200.00}'
+  -d '{"amount": 1500.00}'
 ```
+
+**Response:**
 ```json
 {
-  "newBalance": 1200.00,
-  "message": "Amount credited. New balance: 1200.00"
+  "accountId": "d3f1c2b4-...",
+  "accountHolder": "Shailesh",
+  "amountProcessed": 1500.00,
+  "newBalance": 6500.00,
+  "transactionType": "DEPOSIT",
+  "message": "DEPOSIT SUCCESSFUL!",
+  "status": "SUCCESS"
 }
 ```
 
-### Debit Account
+---
+
+### 3. Withdraw Money
 ```bash
-curl -X POST http://localhost:8080/api/account/debit \
+curl -X POST http://localhost:8080/api/accounts/{accountId}/withdraw \
   -H "Content-Type: application/json" \
-  -d '{"amount": 300.00}'
+  -d '{"amount": 500.00}'
 ```
+
+**Response (success):**
 ```json
 {
-  "newBalance": 900.00,
-  "message": "Amount debited. New balance: 900.00"
+  "accountId": "d3f1c2b4-...",
+  "accountHolder": "Shailesh",
+  "amountProcessed": 500.00,
+  "newBalance": 6000.00,
+  "transactionType": "WITHDRAWAL",
+  "message": "WITHDRAWAL SUCCESSFUL!",
+  "status": "SUCCESS"
 }
 ```
 
-### Insufficient Funds (422)
-```bash
-curl -X POST http://localhost:8080/api/account/debit \
-  -H "Content-Type: application/json" \
-  -d '{"amount": 9999.00}'
-```
+**Response (insufficient funds — HTTP 400):**
 ```json
 {
-  "status": 422,
+  "statusCode": 400,
   "error": "Insufficient Funds",
-  "message": "Insufficient funds for this debit. Current balance: 1000.00",
-  "timestamp": "2024-01-01T12:00:00"
+  "messages": ["Insufficient funds. Requested: Rs 99999.00, Available: Rs 6000.00"],
+  "timestamp": "2024-01-15T10:30:00"
 }
 ```
+
+---
+
+### 4. Check Balance
+```bash
+curl http://localhost:8080/api/accounts/{accountId}/balance
+```
+
+**Response:**
+```json
+{
+  "accountId": "d3f1c2b4-...",
+  "accountHolder": "Shailesh",
+  "balance": 6000.00,
+  "message": "ACCOUNT STATEMENT",
+  "status": "ACTIVE"
+}
+```
+
+---
+
+### 5. List All Accounts
+```bash
+curl http://localhost:8080/api/accounts
+```
+
+---
 
 ## Postman Collection
 
-Import `api-endpoints.json` (at the project root) directly into Postman to get all pre-configured requests.
+Import **`api-endpoints.json`** directly into Postman:
+1. Open Postman → **Import**
+2. Select `api-endpoints.json`
+3. Replace `REPLACE_WITH_ACCOUNT_ID` path variable with an actual ID from the Create Account response
+
+---
 
 ## Project Structure
 
 ```
-accounting-app/
+bank-account/
 ├── pom.xml
 ├── api-endpoints.json
 ├── .env.example
-├── .gitignore
 ├── README.md
 └── src/
     ├── main/
-    │   ├── java/com/accounting/
-    │   │   ├── AccountingAppApplication.java
+    │   ├── java/com/indianbank/bankaccount/
+    │   │   ├── BankAccountApplication.java
     │   │   ├── controller/
     │   │   │   └── AccountController.java
-    │   │   ├── data/
-    │   │   │   └── DataStore.java
+    │   │   ├── service/
+    │   │   │   └── AccountService.java
+    │   │   ├── repository/
+    │   │   │   └── AccountRepository.java
+    │   │   ├── model/
+    │   │   │   └── Account.java
     │   │   ├── dto/
-    │   │   │   ├── BalanceResponse.java
-    │   │   │   ├── ErrorResponse.java
+    │   │   │   ├── CreateAccountRequest.java
     │   │   │   ├── TransactionRequest.java
-    │   │   │   └── TransactionResponse.java
-    │   │   ├── exception/
-    │   │   │   ├── GlobalExceptionHandler.java
-    │   │   │   ├── InsufficientFundsException.java
-    │   │   │   └── InvalidAmountException.java
-    │   │   └── service/
-    │   │       └── AccountService.java
+    │   │   │   ├── AccountResponse.java
+    │   │   │   ├── TransactionResponse.java
+    │   │   │   └── ErrorResponse.java
+    │   │   └── exception/
+    │   │       ├── AccountNotFoundException.java
+    │   │       ├── InsufficientFundsException.java
+    │   │       └── GlobalExceptionHandler.java
     │   └── resources/
     │       └── application.properties
     └── test/
-        └── java/com/accounting/
-            ├── controller/
-            │   └── AccountControllerTest.java
-            └── service/
-                └── AccountServiceTest.java
+        └── java/com/indianbank/bankaccount/
+            └── AccountServiceTest.java
 ```
