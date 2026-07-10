@@ -1,209 +1,82 @@
-# Indian Bank — Spring Boot REST API
+# Indian Bank Account System — Java Spring Boot
 
-A Java Spring Boot REST API that faithfully reproduces the business logic of the original COBOL bank-account program.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Language | Java 17 |
-| Framework | Spring Boot 3.2.0 |
-| Build tool | Maven |
-| Testing | JUnit 5 (Spring Boot Test) |
+> **Migrated from COBOL** (`bank-account.cob`) to a production-ready Java 17 Spring Boot 3 REST API.
 
 ---
 
 ## Project Structure
 
 ```
-indian-bank/
+bank-account/
 ├── pom.xml
-├── api-endpoints.json          ← Postman Collection (import directly)
+├── api-endpoints.json                  ← Import into Postman
+├── .env.example
 ├── README.md
 └── src/
     ├── main/
     │   ├── java/com/indianbank/
-    │   │   ├── IndianBankApplication.java
+    │   │   ├── BankAccountApplication.java
     │   │   ├── controller/
     │   │   │   └── BankController.java
     │   │   ├── service/
     │   │   │   └── BankService.java
+    │   │   ├── store/
+    │   │   │   └── AccountStore.java
     │   │   ├── model/
-    │   │   │   ├── AccountRequest.java
-    │   │   │   └── AccountResponse.java
+    │   │   │   ├── Account.java
+    │   │   │   ├── request/
+    │   │   │   │   ├── CreateAccountRequest.java
+    │   │   │   │   └── TransactionRequest.java
+    │   │   │   └── response/
+    │   │   │       └── AccountResponse.java
     │   │   └── exception/
-    │   │       ├── BankException.java
     │   │       └── GlobalExceptionHandler.java
     │   └── resources/
     │       └── application.properties
     └── test/
         └── java/com/indianbank/
-            └── IndianBankApplicationTests.java
+            └── BankServiceTest.java
 ```
+
+---
+
+## COBOL → Java Mapping
+
+| COBOL Element | Java Equivalent |
+|---|---|
+| `WS-ACCOUNT-HOLDER` | `Account.accountHolder` |
+| `WS-BALANCE` | `Account.balance` |
+| `WS-AMOUNT` | `TransactionRequest.amount` |
+| `MAIN-PARA` (account setup) | `POST /api/accounts` |
+| `DEPOSIT-PARA` | `POST /api/accounts/{id}/deposit` |
+| `WITHDRAW-PARA` | `POST /api/accounts/{id}/withdraw` |
+| `BALANCE-PARA` | `GET  /api/accounts/{id}/balance` |
+
+---
+
+## Prerequisites
+
+| Tool | Version |
+|---|---|
+| Java | 17+ |
+| Maven | 3.8+ |
 
 ---
 
 ## Setup & Run
 
-### Prerequisites
-- Java 17+
-- Maven 3.8+
-
-### 1 — Clone / unzip the project
-
 ```bash
-cd indian-bank
-```
+# 1. Clone / enter the project directory
+cd bank-account
 
-### 2 — Build
-
-```bash
+# 2. Build and install dependencies
 mvn install
-```
 
-### 3 — Run
-
-```bash
+# 3. Start the server (runs on port 8080)
 mvn spring-boot:run
 ```
 
-The server starts on **http://localhost:8080**
-
----
-
-## API Reference
-
-### POST `/api/bank/transaction`
-
-Single endpoint that handles all three banking operations controlled by the `choice` field.
-
-| `choice` | Operation |
-|---|---|
-| `1` | Deposit |
-| `2` | Withdraw |
-| `3` | Balance Check |
-
-#### Request Body
-
-```json
-{
-  "accountHolderName": "string  (required, non-blank)",
-  "openingBalance":    "number  (required, > 0)",
-  "choice":            "integer (required, 1 | 2 | 3)",
-  "amount":            "number  (required for choice 1 and 2, omit for 3)"
-}
-```
-
-#### Response Fields
-
-```json
-{
-  "success":           true,
-  "operation":         "DEPOSIT | WITHDRAW | BALANCE_CHECK",
-  "accountHolderName": "Rahul Sharma",
-  "openingBalance":    10000.0,
-  "transactionAmount": 5000.0,
-  "newBalance":        15000.0,
-  "status":            "ACTIVE | FAILED",
-  "message":           "Deposit successful",
-  "formattedOutput":   "<exact COBOL-style terminal output>"
-}
-```
-
----
-
-## Example Requests & Responses
-
-### Example 1 — Deposit
-
-```bash
-curl -X POST http://localhost:8080/api/bank/transaction \
-     -H "Content-Type: application/json" \
-     -d '{
-           "accountHolderName": "Rahul Sharma",
-           "openingBalance": 10000,
-           "choice": 1,
-           "amount": 5000
-         }'
-```
-
-**Response 200 OK**
-```json
-{
-  "success": true,
-  "operation": "DEPOSIT",
-  "accountHolderName": "Rahul Sharma",
-  "openingBalance": 10000.0,
-  "transactionAmount": 5000.0,
-  "newBalance": 15000.0,
-  "status": "ACTIVE",
-  "message": "Deposit successful",
-  "formattedOutput": "Hello, Rahul Sharma!\n====================================\n  DEPOSIT SUCCESSFUL!\n------------------------------------\n  Account Holder : Rahul Sharma\n  Amount Deposited: Rs 5000.00\n  New Balance    : Rs 15000.00\n===================================="
-}
-```
-
----
-
-### Example 2 — Withdraw
-
-```bash
-curl -X POST http://localhost:8080/api/bank/transaction \
-     -H "Content-Type: application/json" \
-     -d '{
-           "accountHolderName": "Priya Gupta",
-           "openingBalance": 8000,
-           "choice": 2,
-           "amount": 3000
-         }'
-```
-
-**Response 200 OK**
-
----
-
-### Example 3 — Balance Check
-
-```bash
-curl -X POST http://localhost:8080/api/bank/transaction \
-     -H "Content-Type: application/json" \
-     -d '{
-           "accountHolderName": "Amit Kumar",
-           "openingBalance": 20000,
-           "choice": 3
-         }'
-```
-
-**Response 200 OK**
-
----
-
-### Example 4 — Insufficient Funds
-
-```bash
-curl -X POST http://localhost:8080/api/bank/transaction \
-     -H "Content-Type: application/json" \
-     -d '{
-           "accountHolderName": "Sana Khan",
-           "openingBalance": 2000,
-           "choice": 2,
-           "amount": 9000
-         }'
-```
-
-**Response 422 Unprocessable Entity**
-
----
-
-## Validation Rules
-
-| Field | Rule | HTTP Status | Error Code |
-|---|---|---|---|
-| `accountHolderName` | Cannot be blank | 400 | `INVALID_NAME` |
-| `openingBalance` | Must be > 0 | 400 | `INVALID_OPENING_BALANCE` |
-| `choice` | Must be 1, 2, or 3 | 400 | `INVALID_CHOICE` |
-| `amount` | Must be > 0 (for Deposit/Withdraw) | 400 | `INVALID_AMOUNT` |
+The API is now live at: `http://localhost:8080`
 
 ---
 
@@ -213,7 +86,116 @@ curl -X POST http://localhost:8080/api/bank/transaction \
 mvn test
 ```
 
-All 8 test cases cover the four COBOL example scenarios plus all four validation rules.
+---
+
+## API Endpoints
+
+### 1. Create Account — `POST /api/accounts`
+
+**Equivalent COBOL step:** enter account holder name + opening balance.
+
+**Request:**
+```json
+{
+  "accountHolder": "Rahul Sharma",
+  "openingBalance": 10000
+}
+```
+
+**Success (201):**
+```json
+{
+  "status": "SUCCESS",
+  "message": "Hello, Rahul Sharma! Your Account is Ready.",
+  "accountHolder": "Rahul Sharma",
+  "balance": 10000,
+  "amount": null
+}
+```
+The response header `X-Account-Id` contains the generated account ID — copy it for subsequent calls.
+
+**Errors:**
+
+| Scenario | HTTP Status | status field |
+|---|---|---|
+| Blank name | 400 | ERROR |
+| Balance = 0 or negative | 422 | ERROR |
+
+---
+
+### 2. Deposit — `POST /api/accounts/{accountId}/deposit`
+
+**Request:**
+```json
+{ "amount": 5000 }
+```
+
+**Success (200):**
+```json
+{
+  "status": "SUCCESS",
+  "message": "DEPOSIT SUCCESSFUL!",
+  "accountHolder": "Rahul Sharma",
+  "balance": 15000,
+  "amount": 5000
+}
+```
+
+**Errors:**
+
+| Scenario | HTTP Status | status field |
+|---|---|---|
+| Account not found | 404 | ERROR |
+| Amount = 0 or negative | 422 | ERROR |
+
+---
+
+### 3. Withdraw — `POST /api/accounts/{accountId}/withdraw`
+
+**Request:**
+```json
+{ "amount": 3000 }
+```
+
+**Success (200):**
+```json
+{
+  "status": "SUCCESS",
+  "message": "WITHDRAWAL SUCCESSFUL!",
+  "accountHolder": "Priya Gupta",
+  "balance": 5000,
+  "amount": 3000
+}
+```
+
+**Errors:**
+
+| Scenario | HTTP Status | status field |
+|---|---|---|
+| Account not found | 404 | ERROR |
+| Amount = 0 or negative | 422 | ERROR |
+| Insufficient funds | 409 | FAILED |
+
+---
+
+### 4. Check Balance — `GET /api/accounts/{accountId}/balance`
+
+**Success (200):**
+```json
+{
+  "status": "SUCCESS",
+  "message": "ACCOUNT STATEMENT — Status: ACTIVE",
+  "accountHolder": "Amit Kumar",
+  "balance": 20000,
+  "amount": null
+}
+```
+
+**Errors:**
+
+| Scenario | HTTP Status | status field |
+|---|---|---|
+| Account not found | 404 | ERROR |
 
 ---
 
@@ -221,7 +203,20 @@ All 8 test cases cover the four COBOL example scenarios plus all four validation
 
 Import `api-endpoints.json` directly into Postman:
 
-1. Open Postman
-2. Click **Import**
-3. Select `api-endpoints.json`
-4. All 8 requests will be loaded and ready to fire against `http://localhost:8080`
+1. Open Postman → **Import** → select `api-endpoints.json`
+2. Call **Create Account** first
+3. Copy the `X-Account-Id` response header value
+4. Set the Postman variable `{{accountId}}` to that value
+5. Call Deposit, Withdraw, or Check Balance
+
+---
+
+## Validation Rules (mirror of COBOL)
+
+| Field | Rule | HTTP Status |
+|---|---|---|
+| `accountHolder` | Cannot be blank | 400 |
+| `openingBalance` | Must be > 0 | 422 |
+| `amount` (deposit) | Must be > 0 | 422 |
+| `amount` (withdraw) | Must be > 0 | 422 |
+| `amount` (withdraw) | Must not exceed balance | 409 |

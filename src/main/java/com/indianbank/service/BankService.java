@@ -1,186 +1,209 @@
 package com.indianbank.service;
 
-import com.indianbank.exception.BankException;
-import com.indianbank.model.AccountRequest;
-import com.indianbank.model.AccountResponse;
+import com.indianbank.model.Account;
+import com.indianbank.model.request.CreateAccountRequest;
+import com.indianbank.model.request.TransactionRequest;
+import com.indianbank.model.response.AccountResponse;
+import com.indianbank.store.AccountStore;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.util.Optional;
+
+/**
+ * Contains all business logic migrated 1-to-1 from the COBOL PROCEDURE DIVISION.
+ *
+ * COBOL paragraphs → Java methods:
+ *   MAIN-PARA        → createAccount()
+ *   DEPOSIT-PARA     → deposit()
+ *   WITHDRAW-PARA    → withdraw()
+ *   BALANCE-PARA     → checkBalance()
+ */
 @Service
 public class BankService {
 
-    private static final String SEPARATOR = "====================================";
-    private static final String DIVIDER   = "------------------------------------";
+    private final AccountStore accountStore;
+
+    public BankService(AccountStore accountStore) {
+        this.accountStore = accountStore;
+    }
+
+    // -----------------------------------------------------------------------
+    // COBOL: MAIN-PARA (account creation block)
+    // -----------------------------------------------------------------------
 
     /**
-     * Main entry point — mirrors the COBOL program flow:
-     *   1. Validate name and opening balance
-     *   2. Route to deposit / withdraw / balance-check based on choice
-     *   3. Return a structured response that also carries the formatted output
-     *      that matches the COBOL terminal output exactly.
+     * Creates a new account with an account holder name and opening balance.
+     *
+     * COBOL validation rules reproduced exactly:
+     *   - Name cannot be blank/spaces           → 400
+     *   - Opening balance cannot be 0 or less   → 422
      */
-    public AccountResponse processTransaction(AccountRequest request) {
+    public ResponseEntity<AccountResponse> createAccount(CreateAccountRequest request) {
 
-        // ── Validate account holder name ──────────────────────────────────────
-        if (request.getAccountHolderName() == null
-                || request.getAccountHolderName().trim().isEmpty()) {
-            throw new BankException(
-                    "Name cannot be blank!",
-                    HttpStatus.BAD_REQUEST,
-                    "INVALID_NAME");
+        // COBOL: IF WS-ACCOUNT-HOLDER = SPACES
+        String name = request.getAccountHolder() == null ? "" : request.getAccountHolder().trim();
+        if (name.isEmpty()) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(AccountResponse.error("[!] Name cannot be blank! Exiting... Please try again."));
         }
 
-        String name = request.getAccountHolderName().trim();
-
-        // ── Validate opening balance ──────────────────────────────────────────
-        if (request.getOpeningBalance() == null || request.getOpeningBalance() <= 0) {
-            throw new BankException(
-                    "Opening Balance cannot be 0!",
-                    HttpStatus.BAD_REQUEST,
-                    "INVALID_OPENING_BALANCE");
+        // COBOL: IF WS-BALANCE = 0
+        BigDecimal opening = request.getOpeningBalance();
+        if (opening == null || opening.compareTo(BigDecimal.ZERO) <= 0) {
+            return ResponseEntity
+                    .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(AccountResponse.error("[!] Opening Balance cannot be 0! Exiting... Please try again."));
         }
 
-        double balance = request.getOpeningBalance();
+        Account account = new Account(name, opening);
+        String accountId = accountStore.save(account);
 
-        // ── Validate choice ───────────────────────────────────────────────────
-        if (request.getChoice() == null
-                || request.getChoice() < 1
-                || request.getChoice() > 3) {
-            throw new BankException(
-                    "Invalid Choice! Please enter 1, 2 or 3 only.",
-                    HttpStatus.BAD_REQUEST,
-                    "INVALID_CHOICE");
-        }
+        // Return 201 Created with the new account id so subsequent calls can reference it
+        AccountResponse body = AccountResponse.success(
+                "Hello, " + name + "! Your Account is Ready.",
+                name,
+                opening
+        );
 
-        int choice = request.getChoice();
-
-        // ── Route to the correct operation ────────────────────────────────────
-        return switch (choice) {
-            case 1 -> processDeposit(name, balance, request.getAmount());
-            case 2 -> processWithdraw(name, balance, request.getAmount());
-            case 3 -> processBalanceCheck(name, balance);
-            default -> throw new BankException(
-                    "Invalid Choice! Please enter 1, 2 or 3 only.",
-                    HttpStatus.BAD_REQUEST,
-                    "INVALID_CHOICE");
-        };
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .header("X-Account-Id", accountId)
+                .body(body);
     }
 
-    // ── DEPOSIT ───────────────────────────────────────────────────────────────
-    private AccountResponse processDeposit(String name, double balance, Double amount) {
+    // -----------------------------------------------------------------------
+    // COBOL: DEPOSIT-PARA
+    // -----------------------------------------------------------------------
 
-        validateTransactionAmount(amount);
+    /**
+     * Deposits money into an existing account.
+     *
+     * COBOL validation rules:
+     *   - Account must exist              → 404
+     *   - Amount cannot be 0 or negative  → 422
+     */
+    public ResponseEntity<AccountResponse> deposit(String accountId, TransactionRequest request) {
 
-        double newBalance = balance + amount;
-
-        String formatted = String.format(
-                "Hello, %s!\n%s\n  DEPOSIT SUCCESSFUL!\n%s\n" +
-                "  Account Holder : %s\n" +
-                "  Amount Deposited: Rs %.2f\n" +
-                "  New Balance    : Rs %.2f\n%s",
-                name, SEPARATOR, DIVIDER,
-                name, amount, newBalance,
-                SEPARATOR);
-
-        AccountResponse response = new AccountResponse();
-        response.setSuccess(true);
-        response.setOperation("DEPOSIT");
-        response.setAccountHolderName(name);
-        response.setOpeningBalance(balance);
-        response.setTransactionAmount(amount);
-        response.setNewBalance(newBalance);
-        response.setStatus("ACTIVE");
-        response.setMessage("Deposit successful");
-        response.setFormattedOutput(formatted);
-        return response;
-    }
-
-    // ── WITHDRAW ──────────────────────────────────────────────────────────────
-    private AccountResponse processWithdraw(String name, double balance, Double amount) {
-
-        validateTransactionAmount(amount);
-
-        // Insufficient funds — matches COBOL TRANSACTION FAILED output
-        if (amount > balance) {
-            String formatted = String.format(
-                    "%s\n  [X] TRANSACTION FAILED!\n%s\n" +
-                    "  Account Holder  : %s\n" +
-                    "  Requested Amount: Rs %.2f\n" +
-                    "  Available Bal   : Rs %.2f\n" +
-                    "  Reason: Insufficient Funds!\n%s",
-                    SEPARATOR, DIVIDER,
-                    name, amount, balance,
-                    SEPARATOR);
-
-            AccountResponse response = new AccountResponse();
-            response.setSuccess(false);
-            response.setOperation("WITHDRAW");
-            response.setAccountHolderName(name);
-            response.setOpeningBalance(balance);
-            response.setTransactionAmount(amount);
-            response.setNewBalance(balance);
-            response.setStatus("FAILED");
-            response.setMessage("Insufficient Funds!");
-            response.setFormattedOutput(formatted);
-            return response;
+        Optional<Account> opt = accountStore.findById(accountId);
+        if (opt.isEmpty()) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(AccountResponse.error("Account not found. Please create an account first."));
         }
 
-        double newBalance = balance - amount;
+        Account account = opt.get();
 
-        String formatted = String.format(
-                "Hello, %s!\n%s\n  WITHDRAWAL SUCCESSFUL!\n%s\n" +
-                "  Account Holder  : %s\n" +
-                "  Amount Withdrawn: Rs %.2f\n" +
-                "  New Balance     : Rs %.2f\n%s",
-                name, SEPARATOR, DIVIDER,
-                name, amount, newBalance,
-                SEPARATOR);
-
-        AccountResponse response = new AccountResponse();
-        response.setSuccess(true);
-        response.setOperation("WITHDRAW");
-        response.setAccountHolderName(name);
-        response.setOpeningBalance(balance);
-        response.setTransactionAmount(amount);
-        response.setNewBalance(newBalance);
-        response.setStatus("ACTIVE");
-        response.setMessage("Withdrawal successful");
-        response.setFormattedOutput(formatted);
-        return response;
-    }
-
-    // ── BALANCE CHECK ─────────────────────────────────────────────────────────
-    private AccountResponse processBalanceCheck(String name, double balance) {
-
-        String formatted = String.format(
-                "Hello, %s!\n%s\n       ACCOUNT STATEMENT\n%s\n" +
-                "  Account Holder : %s\n" +
-                "  Current Balance: Rs %.2f\n%s\n" +
-                "  Status: ACTIVE",
-                name, SEPARATOR, DIVIDER,
-                name, balance,
-                SEPARATOR);
-
-        AccountResponse response = new AccountResponse();
-        response.setSuccess(true);
-        response.setOperation("BALANCE_CHECK");
-        response.setAccountHolderName(name);
-        response.setOpeningBalance(balance);
-        response.setTransactionAmount(null);
-        response.setNewBalance(balance);
-        response.setStatus("ACTIVE");
-        response.setMessage("Balance check successful");
-        response.setFormattedOutput(formatted);
-        return response;
-    }
-
-    // ── SHARED VALIDATION ─────────────────────────────────────────────────────
-    private void validateTransactionAmount(Double amount) {
-        if (amount == null || amount <= 0) {
-            throw new BankException(
-                    "Amount cannot be 0 or blank!",
-                    HttpStatus.BAD_REQUEST,
-                    "INVALID_AMOUNT");
+        // COBOL: IF WS-AMOUNT = 0
+        BigDecimal amount = request.getAmount();
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return ResponseEntity
+                    .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(AccountResponse.error("[!] Amount cannot be 0 or blank! Please enter a valid amount."));
         }
+
+        // COBOL: COMPUTE WS-BALANCE = WS-BALANCE + WS-AMOUNT
+        BigDecimal newBalance = account.getBalance().add(amount);
+        account.setBalance(newBalance);
+        accountStore.update(accountId, account);
+
+        return ResponseEntity.ok(
+                AccountResponse.success(
+                        "DEPOSIT SUCCESSFUL!",
+                        account.getAccountHolder(),
+                        newBalance,
+                        amount
+                )
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // COBOL: WITHDRAW-PARA
+    // -----------------------------------------------------------------------
+
+    /**
+     * Withdraws money from an existing account.
+     *
+     * COBOL validation rules:
+     *   - Account must exist                          → 404
+     *   - Amount cannot be 0 or negative              → 422
+     *   - Amount cannot exceed available balance       → 409 (Insufficient Funds)
+     */
+    public ResponseEntity<AccountResponse> withdraw(String accountId, TransactionRequest request) {
+
+        Optional<Account> opt = accountStore.findById(accountId);
+        if (opt.isEmpty()) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(AccountResponse.error("Account not found. Please create an account first."));
+        }
+
+        Account account = opt.get();
+
+        // COBOL: IF WS-AMOUNT = 0
+        BigDecimal amount = request.getAmount();
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return ResponseEntity
+                    .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(AccountResponse.error("[!] Amount cannot be 0 or blank! Please enter a valid amount."));
+        }
+
+        // COBOL: ELSE IF WS-AMOUNT > WS-BALANCE  →  Insufficient Funds
+        if (amount.compareTo(account.getBalance()) > 0) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(AccountResponse.failed(
+                            "[X] TRANSACTION FAILED! Reason: Insufficient Funds!",
+                            account.getAccountHolder(),
+                            account.getBalance(),
+                            amount
+                    ));
+        }
+
+        // COBOL: COMPUTE WS-BALANCE = WS-BALANCE - WS-AMOUNT
+        BigDecimal newBalance = account.getBalance().subtract(amount);
+        account.setBalance(newBalance);
+        accountStore.update(accountId, account);
+
+        return ResponseEntity.ok(
+                AccountResponse.success(
+                        "WITHDRAWAL SUCCESSFUL!",
+                        account.getAccountHolder(),
+                        newBalance,
+                        amount
+                )
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // COBOL: BALANCE-PARA
+    // -----------------------------------------------------------------------
+
+    /**
+     * Returns the current balance for an existing account.
+     *
+     * COBOL: DISPLAY "ACCOUNT STATEMENT" + balance + "Status: ACTIVE"
+     */
+    public ResponseEntity<AccountResponse> checkBalance(String accountId) {
+
+        Optional<Account> opt = accountStore.findById(accountId);
+        if (opt.isEmpty()) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(AccountResponse.error("Account not found. Please create an account first."));
+        }
+
+        Account account = opt.get();
+
+        AccountResponse body = AccountResponse.success(
+                "ACCOUNT STATEMENT — Status: ACTIVE",
+                account.getAccountHolder(),
+                account.getBalance()
+        );
+
+        return ResponseEntity.ok(body);
     }
 }

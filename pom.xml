@@ -7,15 +7,15 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.0</version>
+        <version>3.2.5</version>
         <relativePath/>
     </parent>
 
     <groupId>com.indianbank</groupId>
-    <artifactId>indian-bank</artifactId>
+    <artifactId>bank-account</artifactId>
     <version>1.0.0</version>
-    <name>indian-bank</name>
-    <description>Indian Bank COBOL to Spring Boot Migration</description>
+    <name>Indian Bank Account System</name>
+    <description>COBOL bank-account program migrated to Java Spring Boot REST API</description>
 
     <properties>
         <java.version>17</java.version>
