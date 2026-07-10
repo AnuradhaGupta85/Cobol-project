@@ -1,9 +1,30 @@
 {
   "info": {
-    "name": "Indian Bank API",
+    "name": "Indian Bank Account Service",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "Create Account",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accountHolderName\": \"Rahul Sharma\",\n  \"openingBalance\": 10000.00\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
     {
       "name": "Deposit Money",
       "request": {
@@ -12,15 +33,18 @@
           { "key": "Content-Type", "value": "application/json" }
         ],
         "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
+          "raw": "http://localhost:8080/api/accounts/:accountId/deposit",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8080",
-          "path": ["api", "bank", "transaction"]
+          "path": ["api", "accounts", ":accountId", "deposit"],
+          "variable": [
+            { "key": "accountId", "value": "<your-account-id-here>" }
+          ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"Rahul Sharma\",\n  \"openingBalance\": 10000,\n  \"choice\": 1,\n  \"amount\": 5000\n}",
+          "raw": "{\n  \"amount\": 5000.00\n}",
           "options": { "raw": { "language": "json" } }
         }
       }
@@ -33,36 +57,18 @@
           { "key": "Content-Type", "value": "application/json" }
         ],
         "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
+          "raw": "http://localhost:8080/api/accounts/:accountId/withdraw",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8080",
-          "path": ["api", "bank", "transaction"]
+          "path": ["api", "accounts", ":accountId", "withdraw"],
+          "variable": [
+            { "key": "accountId", "value": "<your-account-id-here>" }
+          ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"Priya Gupta\",\n  \"openingBalance\": 8000,\n  \"choice\": 2,\n  \"amount\": 3000\n}",
-          "options": { "raw": { "language": "json" } }
-        }
-      }
-    },
-    {
-      "name": "Withdraw Money - Insufficient Funds",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "bank", "transaction"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"Sana Khan\",\n  \"openingBalance\": 2000,\n  \"choice\": 2,\n  \"amount\": 9000\n}",
+          "raw": "{\n  \"amount\": 3000.00\n}",
           "options": { "raw": { "language": "json" } }
         }
       }
@@ -70,105 +76,17 @@
     {
       "name": "Check Balance",
       "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
+        "method": "GET",
+        "header": [],
         "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
+          "raw": "http://localhost:8080/api/accounts/:accountId/balance",
           "protocol": "http",
           "host": ["localhost"],
           "port": "8080",
-          "path": ["api", "bank", "transaction"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"Amit Kumar\",\n  \"openingBalance\": 20000,\n  \"choice\": 3\n}",
-          "options": { "raw": { "language": "json" } }
-        }
-      }
-    },
-    {
-      "name": "Validation - Blank Name",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "bank", "transaction"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"\",\n  \"openingBalance\": 10000,\n  \"choice\": 1,\n  \"amount\": 500\n}",
-          "options": { "raw": { "language": "json" } }
-        }
-      }
-    },
-    {
-      "name": "Validation - Zero Opening Balance",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "bank", "transaction"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"Test User\",\n  \"openingBalance\": 0,\n  \"choice\": 1,\n  \"amount\": 500\n}",
-          "options": { "raw": { "language": "json" } }
-        }
-      }
-    },
-    {
-      "name": "Validation - Invalid Choice",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "bank", "transaction"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"Test User\",\n  \"openingBalance\": 10000,\n  \"choice\": 5,\n  \"amount\": 500\n}",
-          "options": { "raw": { "language": "json" } }
-        }
-      }
-    },
-    {
-      "name": "Validation - Zero Amount",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/bank/transaction",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "8080",
-          "path": ["api", "bank", "transaction"]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"accountHolderName\": \"Test User\",\n  \"openingBalance\": 10000,\n  \"choice\": 1,\n  \"amount\": 0\n}",
-          "options": { "raw": { "language": "json" } }
+          "path": ["api", "accounts", ":accountId", "balance"],
+          "variable": [
+            { "key": "accountId", "value": "<your-account-id-here>" }
+          ]
         }
       }
     }
