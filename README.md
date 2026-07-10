@@ -1,152 +1,112 @@
-# Accounting App — Java Spring Boot
+# SimpleBlog - Julia Walker's Personal Blog (React + Vite)
 
-A complete migration of the COBOL accounting system (and its Node.js intermediate form) into a **Java 17 + Spring Boot 3.2** REST API.
+A fully responsive personal blog website converted from HTML/CSS/JS to ReactJS with Vite.
 
-## Architecture Mapping
+## Features
 
-| COBOL Program       | Java Equivalent                              | Role                                      |
-|---------------------|----------------------------------------------|-------------------------------------------|
-| `data.cob`          | `DataStore.java`                             | In-memory balance storage (read/write)    |
-| `operations.cob`    | `AccountService.java`                        | Business logic: view, credit, debit       |
-| `main.cob` (menu)   | `AccountController.java` (REST endpoints)    | HTTP API surface — replaces CLI menu      |
-
-## REST Endpoints
-
-| Method | Path                     | Description                          | COBOL Operation  |
-|--------|--------------------------|--------------------------------------|------------------|
-| GET    | `/api/account/balance`   | View current account balance         | `TOTAL`          |
-| POST   | `/api/account/credit`    | Credit account with an amount        | `CREDIT`         |
-| POST   | `/api/account/debit`     | Debit account by an amount           | `DEBIT`          |
-
-## Prerequisites
-
-- Java 17+
-- Maven 3.8+
+- Light / Dark theme toggle
+- Responsive layout (mobile, tablet, desktop)
+- Mobile navigation menu
+- "Load More" blog posts functionality
+- Sidebar with topics, tags, social links, and newsletter
 
 ## Setup & Run
 
-```bash
-# 1. Clone / enter the project directory
-cd accounting-app
+### Prerequisites
+- Node.js >= 16
+- npm >= 7
 
-# 2. Install dependencies and build
-mvn install
-
-# 3. Start the server (runs on port 8080)
-mvn spring-boot:run
-```
-
-The API will be available at: `http://localhost:8080`
-
-## Running Tests
+### Install dependencies
 
 ```bash
-mvn test
+npm install
 ```
 
-All tests in `TESTPLAN.md` are covered:
+### Start development server
 
-| Test Case | Description                                          | Test Method                                          |
-|-----------|------------------------------------------------------|------------------------------------------------------|
-| TC-1.1    | View current balance                                 | `viewBalance_returnsInitialBalance`                  |
-| TC-2.1    | Credit account with valid amount                     | `creditAccount_validAmount_increasesBalance`         |
-| TC-2.2    | Credit account with zero amount                      | `creditAccount_zeroAmount_balanceUnchanged`          |
-| TC-3.1    | Debit account with valid amount                      | `debitAccount_validAmount_decreasesBalance`          |
-| TC-3.2    | Debit amount greater than balance                    | `debitAccount_amountExceedsBalance_throwsInsufficientFunds` |
-| TC-3.3    | Debit account with zero amount                       | `debitAccount_zeroAmount_balanceUnchanged`           |
-
-## Example API Usage
-
-### View Balance
 ```bash
-curl http://localhost:8080/api/account/balance
-```
-```json
-{
-  "balance": 1000.00,
-  "message": "Current balance: 1000.00"
-}
+npm run dev
 ```
 
-### Credit Account
+Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+### Build for production
+
 ```bash
-curl -X POST http://localhost:8080/api/account/credit \
-  -H "Content-Type: application/json" \
-  -d '{"amount": 200.00}'
-```
-```json
-{
-  "newBalance": 1200.00,
-  "message": "Amount credited. New balance: 1200.00"
-}
+npm run build
 ```
 
-### Debit Account
+### Preview production build
+
 ```bash
-curl -X POST http://localhost:8080/api/account/debit \
-  -H "Content-Type: application/json" \
-  -d '{"amount": 300.00}'
+npm run preview
 ```
-```json
-{
-  "newBalance": 900.00,
-  "message": "Amount debited. New balance: 900.00"
-}
-```
-
-### Insufficient Funds (422)
-```bash
-curl -X POST http://localhost:8080/api/account/debit \
-  -H "Content-Type: application/json" \
-  -d '{"amount": 9999.00}'
-```
-```json
-{
-  "status": 422,
-  "error": "Insufficient Funds",
-  "message": "Insufficient funds for this debit. Current balance: 1000.00",
-  "timestamp": "2024-01-01T12:00:00"
-}
-```
-
-## Postman Collection
-
-Import `api-endpoints.json` (at the project root) directly into Postman to get all pre-configured requests.
 
 ## Project Structure
 
 ```
-accounting-app/
-├── pom.xml
-├── api-endpoints.json
-├── .env.example
-├── .gitignore
+simpleblog/
+├── index.html
+├── package.json
+├── vite.config.js
 ├── README.md
+├── public/
+│   └── favicon.ico
 └── src/
-    ├── main/
-    │   ├── java/com/accounting/
-    │   │   ├── AccountingAppApplication.java
-    │   │   ├── controller/
-    │   │   │   └── AccountController.java
-    │   │   ├── data/
-    │   │   │   └── DataStore.java
-    │   │   ├── dto/
-    │   │   │   ├── BalanceResponse.java
-    │   │   │   ├── ErrorResponse.java
-    │   │   │   ├── TransactionRequest.java
-    │   │   │   └── TransactionResponse.java
-    │   │   ├── exception/
-    │   │   │   ├── GlobalExceptionHandler.java
-    │   │   │   ├── InsufficientFundsException.java
-    │   │   │   └── InvalidAmountException.java
-    │   │   └── service/
-    │   │       └── AccountService.java
-    │   └── resources/
-    │       └── application.properties
-    └── test/
-        └── java/com/accounting/
-            ├── controller/
-            │   └── AccountControllerTest.java
-            └── service/
-                └── AccountServiceTest.java
+    ├── main.jsx
+    ├── App.jsx
+    ├── assets/
+    │   ├── css/
+    │   │   └── style.css
+    │   └── images/
+    │       ├── logo-light.svg
+    │       ├── logo-dark.svg
+    │       ├── hero.png
+    │       ├── pattern.png
+    │       ├── author.png
+    │       ├── blog-1.png  ... blog-10.png
+    ├── components/
+    │   ├── Header.jsx
+    │   ├── Hero.jsx
+    │   ├── Main.jsx
+    │   ├── BlogCard.jsx
+    │   ├── Aside.jsx
+    │   └── Footer.jsx
+    └── data/
+        └── blogPosts.js
 ```
+
+## Image Placement
+
+Place all original images into `src/assets/images/`:
+
+- `logo-light.svg`
+- `logo-dark.svg`
+- `hero.png`
+- `pattern.png`
+- `author.png`
+- `blog-1.png` through `blog-10.png`
+- `favicon.ico` → also copy to `public/favicon.ico`
+
+## License
+
+Free to use. Credit appreciated.
+
+===IMAGE_PLACEMENTS===
+author.png → src/assets/images/author.png
+blog-1.png → src/assets/images/blog-1.png
+blog-2.png → src/assets/images/blog-2.png
+blog-3.png → src/assets/images/blog-3.png
+blog-4.png → src/assets/images/blog-4.png
+blog-5.png → src/assets/images/blog-5.png
+blog-6.png → src/assets/images/blog-6.png
+blog-7.png → src/assets/images/blog-7.png
+blog-8.png → src/assets/images/blog-8.png
+blog-9.png → src/assets/images/blog-9.png
+blog-10.png → src/assets/images/blog-10.png
+hero.png → src/assets/images/hero.png
+logo-dark.svg → src/assets/images/logo-dark.svg
+logo-light.svg → src/assets/images/logo-light.svg
+pattern.png → src/assets/images/pattern.png
+favicon.ico → public/favicon.ico
+===END_IMAGE_PLACEMENTS===
