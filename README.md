@@ -1,42 +1,211 @@
-# Accounting App — Java Spring Boot
+# Indian Bank — Spring Boot REST API
 
-A complete migration of the COBOL accounting system (and its Node.js intermediate form) into a **Java 17 + Spring Boot 3.2** REST API.
+A Java Spring Boot REST API that faithfully reproduces the business logic of the original COBOL bank-account program.
 
-## Architecture Mapping
+---
 
-| COBOL Program       | Java Equivalent                              | Role                                      |
-|---------------------|----------------------------------------------|-------------------------------------------|
-| `data.cob`          | `DataStore.java`                             | In-memory balance storage (read/write)    |
-| `operations.cob`    | `AccountService.java`                        | Business logic: view, credit, debit       |
-| `main.cob` (menu)   | `AccountController.java` (REST endpoints)    | HTTP API surface — replaces CLI menu      |
+## Tech Stack
 
-## REST Endpoints
+| Layer | Technology |
+|---|---|
+| Language | Java 17 |
+| Framework | Spring Boot 3.2.0 |
+| Build tool | Maven |
+| Testing | JUnit 5 (Spring Boot Test) |
 
-| Method | Path                     | Description                          | COBOL Operation  |
-|--------|--------------------------|--------------------------------------|------------------|
-| GET    | `/api/account/balance`   | View current account balance         | `TOTAL`          |
-| POST   | `/api/account/credit`    | Credit account with an amount        | `CREDIT`         |
-| POST   | `/api/account/debit`     | Debit account by an amount           | `DEBIT`          |
+---
 
-## Prerequisites
+## Project Structure
 
-- Java 17+
-- Maven 3.8+
+```
+indian-bank/
+├── pom.xml
+├── api-endpoints.json          ← Postman Collection (import directly)
+├── README.md
+└── src/
+    ├── main/
+    │   ├── java/com/indianbank/
+    │   │   ├── IndianBankApplication.java
+    │   │   ├── controller/
+    │   │   │   └── BankController.java
+    │   │   ├── service/
+    │   │   │   └── BankService.java
+    │   │   ├── model/
+    │   │   │   ├── AccountRequest.java
+    │   │   │   └── AccountResponse.java
+    │   │   └── exception/
+    │   │       ├── BankException.java
+    │   │       └── GlobalExceptionHandler.java
+    │   └── resources/
+    │       └── application.properties
+    └── test/
+        └── java/com/indianbank/
+            └── IndianBankApplicationTests.java
+```
+
+---
 
 ## Setup & Run
 
+### Prerequisites
+- Java 17+
+- Maven 3.8+
+
+### 1 — Clone / unzip the project
+
 ```bash
-# 1. Clone / enter the project directory
-cd accounting-app
+cd indian-bank
+```
 
-# 2. Install dependencies and build
+### 2 — Build
+
+```bash
 mvn install
+```
 
-# 3. Start the server (runs on port 8080)
+### 3 — Run
+
+```bash
 mvn spring-boot:run
 ```
 
-The API will be available at: `http://localhost:8080`
+The server starts on **http://localhost:8080**
+
+---
+
+## API Reference
+
+### POST `/api/bank/transaction`
+
+Single endpoint that handles all three banking operations controlled by the `choice` field.
+
+| `choice` | Operation |
+|---|---|
+| `1` | Deposit |
+| `2` | Withdraw |
+| `3` | Balance Check |
+
+#### Request Body
+
+```json
+{
+  "accountHolderName": "string  (required, non-blank)",
+  "openingBalance":    "number  (required, > 0)",
+  "choice":            "integer (required, 1 | 2 | 3)",
+  "amount":            "number  (required for choice 1 and 2, omit for 3)"
+}
+```
+
+#### Response Fields
+
+```json
+{
+  "success":           true,
+  "operation":         "DEPOSIT | WITHDRAW | BALANCE_CHECK",
+  "accountHolderName": "Rahul Sharma",
+  "openingBalance":    10000.0,
+  "transactionAmount": 5000.0,
+  "newBalance":        15000.0,
+  "status":            "ACTIVE | FAILED",
+  "message":           "Deposit successful",
+  "formattedOutput":   "<exact COBOL-style terminal output>"
+}
+```
+
+---
+
+## Example Requests & Responses
+
+### Example 1 — Deposit
+
+```bash
+curl -X POST http://localhost:8080/api/bank/transaction \
+     -H "Content-Type: application/json" \
+     -d '{
+           "accountHolderName": "Rahul Sharma",
+           "openingBalance": 10000,
+           "choice": 1,
+           "amount": 5000
+         }'
+```
+
+**Response 200 OK**
+```json
+{
+  "success": true,
+  "operation": "DEPOSIT",
+  "accountHolderName": "Rahul Sharma",
+  "openingBalance": 10000.0,
+  "transactionAmount": 5000.0,
+  "newBalance": 15000.0,
+  "status": "ACTIVE",
+  "message": "Deposit successful",
+  "formattedOutput": "Hello, Rahul Sharma!\n====================================\n  DEPOSIT SUCCESSFUL!\n------------------------------------\n  Account Holder : Rahul Sharma\n  Amount Deposited: Rs 5000.00\n  New Balance    : Rs 15000.00\n===================================="
+}
+```
+
+---
+
+### Example 2 — Withdraw
+
+```bash
+curl -X POST http://localhost:8080/api/bank/transaction \
+     -H "Content-Type: application/json" \
+     -d '{
+           "accountHolderName": "Priya Gupta",
+           "openingBalance": 8000,
+           "choice": 2,
+           "amount": 3000
+         }'
+```
+
+**Response 200 OK**
+
+---
+
+### Example 3 — Balance Check
+
+```bash
+curl -X POST http://localhost:8080/api/bank/transaction \
+     -H "Content-Type: application/json" \
+     -d '{
+           "accountHolderName": "Amit Kumar",
+           "openingBalance": 20000,
+           "choice": 3
+         }'
+```
+
+**Response 200 OK**
+
+---
+
+### Example 4 — Insufficient Funds
+
+```bash
+curl -X POST http://localhost:8080/api/bank/transaction \
+     -H "Content-Type: application/json" \
+     -d '{
+           "accountHolderName": "Sana Khan",
+           "openingBalance": 2000,
+           "choice": 2,
+           "amount": 9000
+         }'
+```
+
+**Response 422 Unprocessable Entity**
+
+---
+
+## Validation Rules
+
+| Field | Rule | HTTP Status | Error Code |
+|---|---|---|---|
+| `accountHolderName` | Cannot be blank | 400 | `INVALID_NAME` |
+| `openingBalance` | Must be > 0 | 400 | `INVALID_OPENING_BALANCE` |
+| `choice` | Must be 1, 2, or 3 | 400 | `INVALID_CHOICE` |
+| `amount` | Must be > 0 (for Deposit/Withdraw) | 400 | `INVALID_AMOUNT` |
+
+---
 
 ## Running Tests
 
@@ -44,109 +213,15 @@ The API will be available at: `http://localhost:8080`
 mvn test
 ```
 
-All tests in `TESTPLAN.md` are covered:
+All 8 test cases cover the four COBOL example scenarios plus all four validation rules.
 
-| Test Case | Description                                          | Test Method                                          |
-|-----------|------------------------------------------------------|------------------------------------------------------|
-| TC-1.1    | View current balance                                 | `viewBalance_returnsInitialBalance`                  |
-| TC-2.1    | Credit account with valid amount                     | `creditAccount_validAmount_increasesBalance`         |
-| TC-2.2    | Credit account with zero amount                      | `creditAccount_zeroAmount_balanceUnchanged`          |
-| TC-3.1    | Debit account with valid amount                      | `debitAccount_validAmount_decreasesBalance`          |
-| TC-3.2    | Debit amount greater than balance                    | `debitAccount_amountExceedsBalance_throwsInsufficientFunds` |
-| TC-3.3    | Debit account with zero amount                       | `debitAccount_zeroAmount_balanceUnchanged`           |
-
-## Example API Usage
-
-### View Balance
-```bash
-curl http://localhost:8080/api/account/balance
-```
-```json
-{
-  "balance": 1000.00,
-  "message": "Current balance: 1000.00"
-}
-```
-
-### Credit Account
-```bash
-curl -X POST http://localhost:8080/api/account/credit \
-  -H "Content-Type: application/json" \
-  -d '{"amount": 200.00}'
-```
-```json
-{
-  "newBalance": 1200.00,
-  "message": "Amount credited. New balance: 1200.00"
-}
-```
-
-### Debit Account
-```bash
-curl -X POST http://localhost:8080/api/account/debit \
-  -H "Content-Type: application/json" \
-  -d '{"amount": 300.00}'
-```
-```json
-{
-  "newBalance": 900.00,
-  "message": "Amount debited. New balance: 900.00"
-}
-```
-
-### Insufficient Funds (422)
-```bash
-curl -X POST http://localhost:8080/api/account/debit \
-  -H "Content-Type: application/json" \
-  -d '{"amount": 9999.00}'
-```
-```json
-{
-  "status": 422,
-  "error": "Insufficient Funds",
-  "message": "Insufficient funds for this debit. Current balance: 1000.00",
-  "timestamp": "2024-01-01T12:00:00"
-}
-```
+---
 
 ## Postman Collection
 
-Import `api-endpoints.json` (at the project root) directly into Postman to get all pre-configured requests.
+Import `api-endpoints.json` directly into Postman:
 
-## Project Structure
-
-```
-accounting-app/
-├── pom.xml
-├── api-endpoints.json
-├── .env.example
-├── .gitignore
-├── README.md
-└── src/
-    ├── main/
-    │   ├── java/com/accounting/
-    │   │   ├── AccountingAppApplication.java
-    │   │   ├── controller/
-    │   │   │   └── AccountController.java
-    │   │   ├── data/
-    │   │   │   └── DataStore.java
-    │   │   ├── dto/
-    │   │   │   ├── BalanceResponse.java
-    │   │   │   ├── ErrorResponse.java
-    │   │   │   ├── TransactionRequest.java
-    │   │   │   └── TransactionResponse.java
-    │   │   ├── exception/
-    │   │   │   ├── GlobalExceptionHandler.java
-    │   │   │   ├── InsufficientFundsException.java
-    │   │   │   └── InvalidAmountException.java
-    │   │   └── service/
-    │   │       └── AccountService.java
-    │   └── resources/
-    │       └── application.properties
-    └── test/
-        └── java/com/accounting/
-            ├── controller/
-            │   └── AccountControllerTest.java
-            └── service/
-                └── AccountServiceTest.java
-```
+1. Open Postman
+2. Click **Import**
+3. Select `api-endpoints.json`
+4. All 8 requests will be loaded and ready to fire against `http://localhost:8080`
