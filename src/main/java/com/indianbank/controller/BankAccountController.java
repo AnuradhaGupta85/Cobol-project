@@ -8,12 +8,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * REST controller exposing four endpoints — one per distinct COBOL business operation:
+ * REST controller exposing eight endpoints — one per distinct COBOL business operation:
  *
- *   POST /api/accounts              → Create account  (MAIN-PARA)
- *   POST /api/accounts/{id}/deposit → Deposit money   (DEPOSIT-PARA)
- *   POST /api/accounts/{id}/withdraw→ Withdraw money  (WITHDRAW-PARA)
- *   GET  /api/accounts/{id}/balance → Check balance   (BALANCE-PARA)
+ *   POST /api/accounts                      → Create account  (MAIN-PARA)
+ *   GET  /api/accounts                      → List all accounts (LIST-PARA)
+ *   POST /api/accounts/{id}/deposit         → Deposit money   (DEPOSIT-PARA)
+ *   POST /api/accounts/{id}/withdraw        → Withdraw money  (WITHDRAW-PARA)
+ *   GET  /api/accounts/{id}/balance         → Check balance   (BALANCE-PARA)
+ *   PUT  /api/accounts/{id}/name            → Edit name       (EDIT-PARA)
+ *   POST /api/accounts/{id}/transfer        → Transfer money  (TRANSFER-PARA)
+ *   DELETE /api/accounts/{id}               → Delete account  (DELETE-PARA)
  */
 @RestController
 @RequestMapping("/api/accounts")
@@ -44,6 +48,21 @@ public class BankAccountController {
     }
 
     /**
+     * List all accounts in the system.
+     *
+     * COBOL LIST-PARA (new):
+     *   - Iterate through all stored accounts
+     *   - Return list with account details
+     *
+     * GET /api/accounts
+     */
+    @GetMapping
+    public ResponseEntity<ListAccountsResponse> listAllAccounts() {
+        ListAccountsResponse response = bankAccountService.listAllAccounts();
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Deposit money into an existing account.
      *
      * COBOL DEPOSIT-PARA:
@@ -66,8 +85,8 @@ public class BankAccountController {
      *
      * COBOL WITHDRAW-PARA:
      *   - Accept WS-AMOUNT
-     *   - Check WS-AMOUNT > WS-BALANCE → Insufficient Funds (422)
-     *   - COMPUTE WS-BALANCE = WS-BALANCE - WS-AMOUNT
+     *   - IF WS-BALANCE >= WS-AMOUNT: COMPUTE WS-BALANCE = WS-BALANCE - WS-AMOUNT
+     *   - ELSE: TRANSACTION FAILED
      *
      * POST /api/accounts/{accountId}/withdraw
      * Body: { "amount": 3000.00 }
@@ -81,10 +100,11 @@ public class BankAccountController {
     }
 
     /**
-     * Get the current account balance statement.
+     * Check balance of an existing account.
      *
      * COBOL BALANCE-PARA:
-     *   - Display account holder + current balance + ACTIVE status
+     *   - Display WS-BALANCE
+     *   - Display WS-ACCOUNT-HOLDER
      *
      * GET /api/accounts/{accountId}/balance
      */
@@ -92,6 +112,60 @@ public class BankAccountController {
     public ResponseEntity<BalanceResponse> getBalance(
             @PathVariable String accountId) {
         BalanceResponse response = bankAccountService.getBalance(accountId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Edit the account holder name.
+     *
+     * COBOL EDIT-PARA:
+     *   - Accept new name
+     *   - Update WS-ACCOUNT-HOLDER
+     *
+     * PUT /api/accounts/{accountId}/name
+     * Body: { "accountHolderName": "New Name" }
+     */
+    @PutMapping("/{accountId}/name")
+    public ResponseEntity<EditAccountNameResponse> editAccountName(
+            @PathVariable String accountId,
+            @Valid @RequestBody EditAccountNameRequest request) {
+        EditAccountNameResponse response = bankAccountService.editAccountName(accountId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Transfer money from one account to another.
+     *
+     * COBOL TRANSFER-PARA:
+     *   - Accept sender and recipient account details
+     *   - Accept WS-AMOUNT
+     *   - IF sender balance >= amount: debit sender, credit recipient
+     *   - ELSE: TRANSACTION FAILED
+     *
+     * POST /api/accounts/{accountId}/transfer
+     * Body: { "recipientAccountId": "...", "amount": 2000.00 }
+     */
+    @PostMapping("/{accountId}/transfer")
+    public ResponseEntity<TransferResponse> transfer(
+            @PathVariable String accountId,
+            @Valid @RequestBody TransferRequest request) {
+        TransferResponse response = bankAccountService.transfer(accountId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Delete an account.
+     *
+     * COBOL DELETE-PARA:
+     *   - Remove account from storage
+     *   - Return confirmation
+     *
+     * DELETE /api/accounts/{accountId}
+     */
+    @DeleteMapping("/{accountId}")
+    public ResponseEntity<DeleteAccountResponse> deleteAccount(
+            @PathVariable String accountId) {
+        DeleteAccountResponse response = bankAccountService.deleteAccount(accountId);
         return ResponseEntity.ok(response);
     }
 }

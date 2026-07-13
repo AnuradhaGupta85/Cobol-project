@@ -3,6 +3,7 @@ package com.indianbank.store;
 import com.indianbank.model.Account;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,5 +27,13 @@ public class AccountStore {
 
     public boolean existsById(String accountId) {
         return accounts.containsKey(accountId);
+    }
+
+    public Collection<Account> findAll() {
+        return accounts.values();
+    }
+
+    public void deleteById(String accountId) {
+        accounts.remove(accountId);
     }
 }

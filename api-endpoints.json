@@ -26,6 +26,20 @@
       }
     },
     {
+      "name": "List All Accounts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts"]
+        }
+      }
+    },
+    {
       "name": "Deposit Money",
       "request": {
         "method": "POST",
@@ -84,6 +98,71 @@
           "host": ["localhost"],
           "port": "8080",
           "path": ["api", "accounts", ":accountId", "balance"],
+          "variable": [
+            { "key": "accountId", "value": "<your-account-id-here>" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Edit Account Name",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts/:accountId/name",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts", ":accountId", "name"],
+          "variable": [
+            { "key": "accountId", "value": "<your-account-id-here>" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accountHolderName\": \"Updated Name\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Transfer Money",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts/:accountId/transfer",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts", ":accountId", "transfer"],
+          "variable": [
+            { "key": "accountId", "value": "<your-account-id-here>" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recipientAccountId\": \"<recipient-account-id-here>\",\n  \"amount\": 2000.00\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Delete Account",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/accounts/:accountId",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8080",
+          "path": ["api", "accounts", ":accountId"],
           "variable": [
             { "key": "accountId", "value": "<your-account-id-here>" }
           ]
